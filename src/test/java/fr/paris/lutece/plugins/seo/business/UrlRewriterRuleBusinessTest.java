@@ -79,4 +79,33 @@ public class UrlRewriterRuleBusinessTest extends LuteceTestCase
         urlRewriterRuleStored = UrlRewriterRuleHome.findByPrimaryKey( urlRewriterRule.getIdRule( ) );
         assertNull( urlRewriterRuleStored );
     }
+
+    /**
+     * Two successive creations get two different increasing identifiers given by the database, and each rule reads back by its
+     * identifier.
+     */
+    @Test
+    public void testGeneratedIdentifiers( )
+    {
+        UrlRewriterRule rule1 = new UrlRewriterRule( );
+        rule1.setRuleFrom( RULEFROM1 );
+        rule1.setRuleTo( RULETO1 );
+        UrlRewriterRuleHome.create( rule1 );
+        UrlRewriterRule rule2 = new UrlRewriterRule( );
+        rule2.setRuleFrom( RULEFROM2 );
+        rule2.setRuleTo( RULETO2 );
+        UrlRewriterRuleHome.create( rule2 );
+
+        try
+        {
+            assertTrue( rule2.getIdRule( ) > rule1.getIdRule( ) );
+            assertEquals( RULEFROM1, UrlRewriterRuleHome.findByPrimaryKey( rule1.getIdRule( ) ).getRuleFrom( ) );
+            assertEquals( RULEFROM2, UrlRewriterRuleHome.findByPrimaryKey( rule2.getIdRule( ) ).getRuleFrom( ) );
+        }
+        finally
+        {
+            UrlRewriterRuleHome.remove( rule1.getIdRule( ) );
+            UrlRewriterRuleHome.remove( rule2.getIdRule( ) );
+        }
+    }
 }

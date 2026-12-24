@@ -38,6 +38,7 @@ import fr.paris.lutece.util.sql.DAOUtil;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -48,11 +49,10 @@ import java.util.List;
 public class FriendlyUrlDAO implements IFriendlyUrlDAO
 {
     // Constants
-    private static final String SQL_QUERY_NEW_PK = "SELECT max( id_url ) FROM seo_friendly_url";
     private static final String SQL_QUERY_SELECT = "SELECT id_url, friendly_url, technical_url, date_creation, date_modification, is_canonical, is_sitemap, sitemap_lastmod, sitemap_changefreq, sitemap_priority FROM seo_friendly_url WHERE id_url = ?";
-    private static final String SQL_QUERY_INSERT_COLUMNS_PREFIX = "INSERT INTO seo_friendly_url ( id_url, friendly_url, technical_url, ";
+    private static final String SQL_QUERY_INSERT_COLUMNS_PREFIX = "INSERT INTO seo_friendly_url ( friendly_url, technical_url, ";
     private static final String SQL_QUERY_INSERT_COLUMNS_SUFFIX = "is_canonical, is_sitemap, sitemap_lastmod, sitemap_changefreq, sitemap_priority )";
-    private static final String SQL_QUERY_INSERT_VALUES_PREFIX = " VALUES ( ?, ?, ?, ";
+    private static final String SQL_QUERY_INSERT_VALUES_PREFIX = " VALUES ( ?, ?, ";
     private static final String SQL_QUERY_INSERT_VALUES_SUFFIX = "?, ?, ?, ?, ? ) ";
     private static final String SQL_QUERY_DELETE = "DELETE FROM seo_friendly_url WHERE id_url = ? ";
     private static final String SQL_QUERY_DELETE_ALL = "DELETE FROM seo_friendly_url";
@@ -61,24 +61,6 @@ public class FriendlyUrlDAO implements IFriendlyUrlDAO
     private static final String SQL_QUERY_UPDATE_DATE_MODIFICATION_FRAGMENT = " date_modification = ?, ";
     private static final String SQL_QUERY_UPDATE_SUFFIX = "is_canonical = ?, is_sitemap = ?, sitemap_lastmod = ? , sitemap_changefreq = ? , sitemap_priority = ? WHERE id_url = ?";
     private static final String SQL_QUERY_SELECTALL = "SELECT id_url, friendly_url, technical_url, date_creation, date_modification, is_canonical, is_sitemap, sitemap_lastmod, sitemap_changefreq, sitemap_priority  FROM seo_friendly_url";
-
-    /**
-     * {@inheritDoc }
-     */
-    public int newPrimaryKey( Plugin plugin )
-    {
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_NEW_PK, plugin ) )
-        {
-            daoUtil.executeQuery( );
-
-            int nKey;
-
-            daoUtil.next( );
-            nKey = daoUtil.getInt( 1 ) + 1;
-
-            return nKey;
-        }
-    }
 
     /**
      * {@inheritDoc }
@@ -103,13 +85,10 @@ public class FriendlyUrlDAO implements IFriendlyUrlDAO
         query_values.append( SQL_QUERY_INSERT_VALUES_SUFFIX );
         String query = query_columns.toString( ) + query_values.toString( );
 
-        try ( DAOUtil daoUtil = new DAOUtil( query, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( query, Statement.RETURN_GENERATED_KEYS, plugin ) )
         {
-            friendlyUrl.setId( newPrimaryKey( plugin ) );
-
             int argIdx = 1;
 
-            daoUtil.setInt( argIdx++, friendlyUrl.getId( ) );
             daoUtil.setString( argIdx++, friendlyUrl.getFriendlyUrl( ) );
             daoUtil.setString( argIdx++, friendlyUrl.getTechnicalUrl( ) );
             if ( friendlyUrl.getDateCreation( ) != null )
@@ -127,6 +106,11 @@ public class FriendlyUrlDAO implements IFriendlyUrlDAO
             daoUtil.setString( argIdx++, friendlyUrl.getSitemapPriority( ) );
 
             daoUtil.executeUpdate( );
+
+            if ( daoUtil.nextGeneratedKey( ) )
+            {
+                friendlyUrl.setId( daoUtil.getGeneratedKeyInt( 1 ) );
+            }
         }
     }
 

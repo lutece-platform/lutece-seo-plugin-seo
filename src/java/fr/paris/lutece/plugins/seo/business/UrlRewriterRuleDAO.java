@@ -38,6 +38,7 @@ import fr.paris.lutece.util.sql.DAOUtil;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
 
@@ -48,39 +49,11 @@ import java.util.Collection;
 public class UrlRewriterRuleDAO implements IUrlRewriterRuleDAO
 {
     // Constants
-    private static final String SQL_QUERY_NEW_PK = "SELECT max( id_rule ) FROM seo_rule";
     private static final String SQL_QUERY_SELECT = "SELECT id_rule, rule_from, rule_to FROM seo_rule WHERE id_rule = ?";
-    private static final String SQL_QUERY_INSERT = "INSERT INTO seo_rule ( id_rule, rule_from, rule_to ) VALUES ( ?, ?, ? ) ";
+    private static final String SQL_QUERY_INSERT = "INSERT INTO seo_rule ( rule_from, rule_to ) VALUES ( ?, ? ) ";
     private static final String SQL_QUERY_DELETE = "DELETE FROM seo_rule WHERE id_rule = ? ";
     private static final String SQL_QUERY_UPDATE = "UPDATE seo_rule SET id_rule = ?, rule_from = ?, rule_to = ? WHERE id_rule = ?";
     private static final String SQL_QUERY_SELECTALL = "SELECT id_rule, rule_from, rule_to FROM seo_rule";
-
-    /**
-     * Generates a new primary key
-     *
-     * @param plugin
-     *            The Plugin
-     * @return The new primary key
-     */
-    public int newPrimaryKey( Plugin plugin )
-    {
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_NEW_PK, plugin ) )
-        {
-            daoUtil.executeQuery( );
-
-            int nKey;
-
-            if ( !daoUtil.next( ) )
-            {
-                // if the table is empty
-                nKey = 1;
-            }
-
-            nKey = daoUtil.getInt( 1 ) + 1;
-
-            return nKey;
-        }
-    }
 
     /**
      * Insert a new record in the table.
@@ -92,15 +65,17 @@ public class UrlRewriterRuleDAO implements IUrlRewriterRuleDAO
      */
     public void insert( UrlRewriterRule urlRewriterRule, Plugin plugin )
     {
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, Statement.RETURN_GENERATED_KEYS, plugin ) )
         {
-            urlRewriterRule.setIdRule( newPrimaryKey( plugin ) );
-
-            daoUtil.setInt( 1, urlRewriterRule.getIdRule( ) );
-            daoUtil.setString( 2, urlRewriterRule.getRuleFrom( ) );
-            daoUtil.setString( 3, urlRewriterRule.getRuleTo( ) );
+            daoUtil.setString( 1, urlRewriterRule.getRuleFrom( ) );
+            daoUtil.setString( 2, urlRewriterRule.getRuleTo( ) );
 
             daoUtil.executeUpdate( );
+
+            if ( daoUtil.nextGeneratedKey( ) )
+            {
+                urlRewriterRule.setIdRule( daoUtil.getGeneratedKeyInt( 1 ) );
+            }
         }
     }
 
@@ -201,11 +176,5 @@ public class UrlRewriterRuleDAO implements IUrlRewriterRuleDAO
         }
 
         return urlRewriterRuleList;
-    }
-
-    @Override
-    public int getLastId( Plugin plugin )
-    {
-        return newPrimaryKey( plugin );
     }
 }

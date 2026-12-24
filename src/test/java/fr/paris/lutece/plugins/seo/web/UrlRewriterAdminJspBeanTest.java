@@ -73,9 +73,13 @@ public class UrlRewriterAdminJspBeanTest extends LuteceTestCase
         {
             CommonsService.activateCommons( ci.getKey( ) );
             System.out.println( "############################ Tests using " + ci.getName( ) + " " + ci.getDescription( ) );
-            String strRuleId = String.valueOf( UrlRewriterRuleHome.getLastId( ) );
+            List<Integer> listIdsBefore = ruleIds( );
             getCreateRule( );
             doCreateRule( );
+            List<Integer> listNewIds = ruleIds( );
+            listNewIds.removeAll( listIdsBefore );
+            assertEquals( 1, listNewIds.size( ) );
+            String strRuleId = String.valueOf( listNewIds.get( 0 ) );
             getManageUrlRewriterRules( );
             getModifyRule( strRuleId );
             doModifyRule( strRuleId );
@@ -194,6 +198,22 @@ public class UrlRewriterAdminJspBeanTest extends LuteceTestCase
         {
             fail( "a valid token must be accepted" );
         }
+    }
+
+    /**
+     * The identifiers of the rules in the database.
+     *
+     * @return the identifiers
+     */
+    private static List<Integer> ruleIds( )
+    {
+        List<Integer> listIds = new ArrayList<>( );
+        for ( UrlRewriterRule rule : UrlRewriterRuleHome.findAll( ) )
+        {
+            listIds.add( rule.getIdRule( ) );
+        }
+
+        return listIds;
     }
 
     /**

@@ -81,11 +81,14 @@ public class FriendlyUrlJspBeanTest extends LuteceTestCase
             doDeleteAllUrls( );
             getCreateUrl( );
             doCreateUrl( );
+            // the table was emptied before: the only URL is the one just created, its id is given by the database
+            assertEquals( 1, FriendlyUrlHome.findAll( ).size( ) );
+            String strUrlId = String.valueOf( FriendlyUrlHome.findAll( ).get( 0 ).getId( ) );
             getManageFriendlyUrls( );
-            getModifyUrl( );
-            doModifyUrl( );
+            getModifyUrl( strUrlId );
+            doModifyUrl( strUrlId );
             deleteUrl( );
-            doDeleteUrl( );
+            doDeleteUrl( strUrlId );
         }
     }
 
@@ -141,11 +144,11 @@ public class FriendlyUrlJspBeanTest extends LuteceTestCase
     /**
      * Test of getModifyUrl method, of class FriendlyUrlJspBean.
      */
-    private void getModifyUrl( )
+    private void getModifyUrl( String strUrlId )
     {
         System.out.println( "getModifyUrl" );
         MockHttpServletRequest request = new MockHttpServletRequest( );
-        request.setParameter( FriendlyUrlJspBean.PARAMETER_URL_ID, "1" );
+        request.setParameter( FriendlyUrlJspBean.PARAMETER_URL_ID, strUrlId );
         FriendlyUrlJspBean instance = CDI.current( ).select( FriendlyUrlJspBean.class ).get( );
         instance.getModifyUrl( request );
     }
@@ -153,11 +156,11 @@ public class FriendlyUrlJspBeanTest extends LuteceTestCase
     /**
      * Test of doModifyUrl method, of class FriendlyUrlJspBean.
      */
-    private void doModifyUrl( )
+    private void doModifyUrl( String strUrlId )
     {
         System.out.println( "doModifyUrl" );
         MockHttpServletRequest request = new MockHttpServletRequest( );
-        request.setParameter( FriendlyUrlJspBean.PARAMETER_URL_ID, "1" );
+        request.setParameter( FriendlyUrlJspBean.PARAMETER_URL_ID, strUrlId );
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 SecurityTokenService.getInstance( ).getToken( request, FriendlyUrlJspBean.ACTION_MODIFY_URL ) );
         FriendlyUrlJspBean instance = CDI.current( ).select( FriendlyUrlJspBean.class ).get( );
@@ -185,11 +188,11 @@ public class FriendlyUrlJspBeanTest extends LuteceTestCase
     /**
      * Test of doDeleteUrl method, of class FriendlyUrlJspBean.
      */
-    private void doDeleteUrl( )
+    private void doDeleteUrl( String strUrlId )
     {
         System.out.println( "doDeleteUrl" );
         MockHttpServletRequest request = new MockHttpServletRequest( );
-        request.setParameter( FriendlyUrlJspBean.PARAMETER_URL_ID, "1" );
+        request.setParameter( FriendlyUrlJspBean.PARAMETER_URL_ID, strUrlId );
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 SecurityTokenService.getInstance( ).getToken( request, FriendlyUrlJspBean.ACTION_DELETE_URL ) );
         FriendlyUrlJspBean instance = CDI.current( ).select( FriendlyUrlJspBean.class ).get( );

@@ -43,6 +43,13 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -91,6 +98,56 @@ public class FriendlyUrlGeneratorServiceTest extends LuteceTestCase
         finally
         {
             FriendlyUrlHome.findAll( ).stream( ).filter( u -> u.getFriendlyUrl( ).startsWith( "/seo-same-name" ) )
+                    .forEach( u -> FriendlyUrlHome.remove( u.getId( ) ) );
+        }
+    }
+
+    /**
+     * The friendly URLs created by one run of the generator get distinct identifiers given by the database, also when two runs
+     * (the daemon and the back-office "generate" action) create URLs at the same time.
+     *
+     * @throws Exception
+     *             if a run fails
+     */
+    @Test
+    public void testGeneratedUrlsGetDistinctIdentifiers( ) throws Exception
+    {
+        FriendlyUrlGeneratorService service = CDI.current( ).select( FriendlyUrlGeneratorService.class ).get( );
+        GeneratorOptions options = new GeneratorOptions( );
+        ExecutorService executor = Executors.newFixedThreadPool( 2 );
+        CountDownLatch start = new CountDownLatch( 1 );
+
+        try
+        {
+            List<Future<?>> futures = new ArrayList<>( );
+            for ( String strRun : List.of( "a", "b" ) )
+            {
+                List<FriendlyUrl> listRules = new ArrayList<>( );
+                for ( int i = 0; i < 5; i++ )
+                {
+                    listRules.add( newUrl( "/seo-ids-" + strRun + i, "/jsp/site/Portal.jsp?page_id=9880" + strRun + i ) );
+                }
+                futures.add( executor.submit( ( ) -> {
+                    start.await( );
+                    service.processRuleList( listRules, new ArrayList<>( ), options );
+                    return null;
+                } ) );
+            }
+            start.countDown( );
+            for ( Future<?> future : futures )
+            {
+                future.get( 60, TimeUnit.SECONDS );
+            }
+
+            List<FriendlyUrl> listCreated = FriendlyUrlHome.findAll( ).stream( ).filter( u -> u.getFriendlyUrl( ).startsWith( "/seo-ids-" ) ).toList( );
+            Set<Integer> setIds = listCreated.stream( ).map( FriendlyUrl::getId ).collect( Collectors.toSet( ) );
+            assertEquals( 10, listCreated.size( ) );
+            assertEquals( 10, setIds.size( ) );
+        }
+        finally
+        {
+            executor.shutdownNow( );
+            FriendlyUrlHome.findAll( ).stream( ).filter( u -> u.getFriendlyUrl( ).startsWith( "/seo-ids-" ) )
                     .forEach( u -> FriendlyUrlHome.remove( u.getId( ) ) );
         }
     }

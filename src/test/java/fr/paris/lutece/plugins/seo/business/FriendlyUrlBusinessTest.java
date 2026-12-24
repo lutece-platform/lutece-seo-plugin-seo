@@ -38,11 +38,20 @@ import fr.paris.lutece.test.LuteceTestCase;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 public class FriendlyUrlBusinessTest extends LuteceTestCase
 {
-    private final static int IDURL1 = 1;
-    private final static int IDURL2 = 2;
+    private final static int THREADS = 8;
     private final static String FRIENDLYURL1 = "FriendlyUrl1";
     private final static String FRIENDLYURL2 = "FriendlyUrl2";
     private final static String TECHNICALURL1 = "TechnicalUrl1";
@@ -63,7 +72,6 @@ public class FriendlyUrlBusinessTest extends LuteceTestCase
     {
         // Initialize an object
         FriendlyUrl friendlyUrl = new FriendlyUrl( );
-        friendlyUrl.setId( IDURL1 );
         friendlyUrl.setFriendlyUrl( FRIENDLYURL1 );
         friendlyUrl.setTechnicalUrl( TECHNICALURL1 );
         friendlyUrl.setCanonical( ISCANONICAL1 );
@@ -82,7 +90,6 @@ public class FriendlyUrlBusinessTest extends LuteceTestCase
         assertEquals( friendlyUrlStored.getSitemapLastmod( ), friendlyUrl.getSitemapLastmod( ) );
 
         // Update test
-        friendlyUrl.setId( IDURL2 );
         friendlyUrl.setFriendlyUrl( FRIENDLYURL2 );
         friendlyUrl.setTechnicalUrl( TECHNICALURL2 );
         friendlyUrl.setCanonical( ISCANONICAL2 );
@@ -104,5 +111,79 @@ public class FriendlyUrlBusinessTest extends LuteceTestCase
         FriendlyUrlHome.remove( friendlyUrl.getId( ) );
         friendlyUrlStored = FriendlyUrlHome.findByPrimaryKey( friendlyUrl.getId( ) );
         assertNull( friendlyUrlStored );
+    }
+
+    /**
+     * Two successive creations get two different increasing identifiers given by the database, and each friendly URL reads
+     * back by its identifier.
+     */
+    @Test
+    public void testGeneratedIdentifiers( )
+    {
+        FriendlyUrl url1 = FriendlyUrlHome.create( newUrl( FRIENDLYURL1 ) );
+        FriendlyUrl url2 = FriendlyUrlHome.create( newUrl( FRIENDLYURL2 ) );
+
+        try
+        {
+            assertTrue( url2.getId( ) > url1.getId( ) );
+            assertEquals( FRIENDLYURL1, FriendlyUrlHome.findByPrimaryKey( url1.getId( ) ).getFriendlyUrl( ) );
+            assertEquals( FRIENDLYURL2, FriendlyUrlHome.findByPrimaryKey( url2.getId( ) ).getFriendlyUrl( ) );
+        }
+        finally
+        {
+            FriendlyUrlHome.remove( url1.getId( ) );
+            FriendlyUrlHome.remove( url2.getId( ) );
+        }
+    }
+
+    /**
+     * Friendly URLs created at the same time by several threads (the generation daemon and the back office) all get distinct
+     * identifiers, without error.
+     *
+     * @throws Exception
+     *             if a thread fails
+     */
+    @Test
+    public void testConcurrentCreations( ) throws Exception
+    {
+        ExecutorService executor = Executors.newFixedThreadPool( THREADS );
+        CountDownLatch start = new CountDownLatch( 1 );
+        List<Future<Integer>> futures = new ArrayList<>( );
+        Set<Integer> setIds = new HashSet<>( );
+
+        try
+        {
+            for ( int i = 0; i < THREADS; i++ )
+            {
+                String strFriendlyUrl = "/seo-concurrent-" + i;
+                Callable<Integer> task = ( ) -> {
+                    start.await( );
+                    return FriendlyUrlHome.create( newUrl( strFriendlyUrl ) ).getId( );
+                };
+                futures.add( executor.submit( task ) );
+            }
+            start.countDown( );
+
+            for ( Future<Integer> future : futures )
+            {
+                int nId = future.get( 60, TimeUnit.SECONDS );
+                assertTrue( setIds.add( nId ) );
+                assertNotNull( FriendlyUrlHome.findByPrimaryKey( nId ) );
+            }
+        }
+        finally
+        {
+            executor.shutdownNow( );
+            setIds.forEach( FriendlyUrlHome::remove );
+        }
+    }
+
+    private static FriendlyUrl newUrl( String strFriendlyUrl )
+    {
+        FriendlyUrl url = new FriendlyUrl( );
+        url.setFriendlyUrl( strFriendlyUrl );
+        url.setTechnicalUrl( TECHNICALURL1 );
+
+        return url;
     }
 }

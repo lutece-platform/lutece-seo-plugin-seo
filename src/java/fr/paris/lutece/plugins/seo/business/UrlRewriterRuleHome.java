@@ -128,14 +128,4 @@ public final class UrlRewriterRuleHome
         return getDAO( ).selectUrlRewriterRulesList( getPlugin( ) );
     }
 
-    /**
-     * The last id
-     *
-     * @return the last id
-     */
-    public static int getLastId( )
-    {
-        return getDAO( ).getLastId( getPlugin( ) );
-    }
-
 }
