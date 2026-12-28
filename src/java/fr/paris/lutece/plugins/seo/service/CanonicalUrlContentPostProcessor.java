@@ -35,7 +35,9 @@ package fr.paris.lutece.plugins.seo.service;
 
 import fr.paris.lutece.portal.service.cache.AbstractCacheableService;
 import fr.paris.lutece.portal.service.content.ContentPostProcessor;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 
 import jakarta.annotation.PostConstruct;
@@ -53,6 +55,9 @@ import jakarta.servlet.http.HttpServletRequest;
 @Named( "seo.canonicalUrlContentPostProcessor" )
 public class CanonicalUrlContentPostProcessor extends AbstractCacheableService<String, Object> implements ContentPostProcessor
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
+    // once, then counted: a cache is used at each page
+    private static final RepeatedErrorLog CACHE_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String NAME = "SEO Canonical Url replacer";
 
     @Inject
@@ -106,7 +111,7 @@ public class CanonicalUrlContentPostProcessor extends AbstractCacheableService<S
         }
         catch( RuntimeException e )
         {
-            AppLogService.error( "Cache put error for key {}", key, e );
+            CACHE_ERRORS.error( "put", "The cache of the canonical URLs cannot be written", e );
         }
     }
 
@@ -119,7 +124,7 @@ public class CanonicalUrlContentPostProcessor extends AbstractCacheableService<S
         }
         catch( RuntimeException e )
         {
-            AppLogService.error( "Cache get error for key {}", key, e );
+            CACHE_ERRORS.error( "get", "The cache of the canonical URLs cannot be read", e );
         }
         return null;
     }
@@ -133,7 +138,7 @@ public class CanonicalUrlContentPostProcessor extends AbstractCacheableService<S
         }
         catch( RuntimeException e )
         {
-            AppLogService.error( "Cache remove error for key {}", key, e );
+            CACHE_ERRORS.error( "remove", "The cache of the canonical URLs cannot be cleared", e );
         }
         return false;
     }

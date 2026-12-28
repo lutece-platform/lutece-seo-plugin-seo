@@ -49,7 +49,8 @@ import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.constants.Messages;
 import fr.paris.lutece.portal.web.util.LocalizedPaginator;
@@ -74,6 +75,7 @@ import java.util.Map;
 @Named( "seoFriendlyUrl" )
 public class FriendlyUrlJspBean extends SEOPanelJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // //////////////////////////////////////////////////////////////////////////
     // Constants
 
@@ -562,13 +564,13 @@ public class FriendlyUrlJspBean extends SEOPanelJspBean
         {
             DatastoreService.setDataValue( SEODataKeys.KEY_URL_REPLACE_ENABLED, DatastoreService.VALUE_FALSE );
             _friendlyUrlService.setUrlReplaceEnabled( false );
-            AppLogService.info( "SEO : URL replace service disabled" );
+            LOGGER.info( "SEO : URL replace service disabled" );
         }
         else
         {
             DatastoreService.setDataValue( SEODataKeys.KEY_URL_REPLACE_ENABLED, DatastoreService.VALUE_TRUE );
             _friendlyUrlService.setUrlReplaceEnabled( true );
-            AppLogService.info( "SEO : URL replace service enabled" );
+            LOGGER.info( "SEO : URL replace service enabled" );
         }
     }
 
@@ -583,13 +585,13 @@ public class FriendlyUrlJspBean extends SEOPanelJspBean
         {
             DatastoreService.setDataValue( SEODataKeys.KEY_CANONICAL_URLS_ENABLED, DatastoreService.VALUE_FALSE );
             _canonicalUrlService.setCanonicalUrlsEnabled( false );
-            AppLogService.info( "SEO : Canonical URLs disabled" );
+            LOGGER.info( "SEO : Canonical URLs disabled" );
         }
         else
         {
             DatastoreService.setDataValue( SEODataKeys.KEY_CANONICAL_URLS_ENABLED, DatastoreService.VALUE_TRUE );
             _canonicalUrlService.setCanonicalUrlsEnabled( true );
-            AppLogService.info( "SEO : Canonical URLs enabled" );
+            LOGGER.info( "SEO : Canonical URLs enabled" );
         }
     }
 
@@ -603,12 +605,12 @@ public class FriendlyUrlJspBean extends SEOPanelJspBean
         if ( strStatus.equals( DatastoreService.VALUE_TRUE ) )
         {
             DatastoreService.setDataValue( SEODataKeys.KEY_FRIENDLY_URL_GENERATOR_DAEMON_ENABLED, DatastoreService.VALUE_FALSE );
-            AppLogService.info( "SEO : Friendly URL Daemon disabled" );
+            LOGGER.info( "SEO : Friendly URL Daemon disabled" );
         }
         else
         {
             DatastoreService.setDataValue( SEODataKeys.KEY_FRIENDLY_URL_GENERATOR_DAEMON_ENABLED, DatastoreService.VALUE_TRUE );
-            AppLogService.info( "SEO : Friendly URL Daemon enabled" );
+            LOGGER.info( "SEO : Friendly URL Daemon enabled" );
         }
     }
 

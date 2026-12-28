@@ -47,7 +47,8 @@ import org.tuckey.web.filters.urlrewrite.UrlRewriteFilter;
 import fr.paris.lutece.plugins.seo.service.RuleFileService;
 import fr.paris.lutece.plugins.seo.service.SEODataKeys;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
 import jakarta.servlet.FilterConfig;
@@ -80,6 +81,7 @@ import jakarta.servlet.ServletException;
  */
 public class SeoUrlRewriteFilter extends UrlRewriteFilter
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /** Prefix of the configuration properties overriding the filter init parameters */
     public static final String PREFIX_CONFIG_PARAM = "seo.urlrewriter.";
 
@@ -154,7 +156,7 @@ public class SeoUrlRewriteFilter extends UrlRewriteFilter
             return;
         }
 
-        AppLogService.info( "SEO : rewrite rules changed, reloading them from the database - version : '{}'", strVersion );
+        LOGGER.info( "SEO : rewrite rules changed, reloading them from the database - version : '{}'", strVersion );
         loadRules( );
     }
 
@@ -180,7 +182,7 @@ public class SeoUrlRewriteFilter extends UrlRewriteFilter
         }
         catch( Exception e )
         {
-            AppLogService.error( "SEO : unable to load the rewrite rules from the database, the rules currently in memory are kept : {}", e.getMessage( ), e );
+            LOGGER.error( "SEO : unable to load the rewrite rules from the database, the rules currently in memory are kept", e );
         }
     }
 
@@ -223,7 +225,7 @@ public class SeoUrlRewriteFilter extends UrlRewriteFilter
 
             if ( !strConfigured.equals( strDeclared ) )
             {
-                AppLogService.info( "SEO : init parameter '{}' overridden by property '{}{}' - value : '{}'", strName, PREFIX_CONFIG_PARAM, strName,
+                LOGGER.info( "SEO : init parameter '{}' overridden by property '{}{}' - value : '{}'", strName, PREFIX_CONFIG_PARAM, strName,
                         strConfigured );
             }
 

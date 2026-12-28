@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.plugins.seo.service;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.text.Normalizer;
 import java.text.Normalizer.Form;
@@ -45,6 +46,7 @@ import java.util.Map;
  */
 public final class FriendlyUrlUtils
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String ANCHOR = "<a ";
     private static final String HREF = "href=\"";
     private static final String END_URL = "\"";
@@ -108,7 +110,7 @@ public final class FriendlyUrlUtils
 
             if ( strFriendlyUrl != null )
             {
-                AppLogService.debug( "Url : {} replaced by : {}", strUrl, strFriendlyUrl );
+                LOGGER.debug( "Url : {} replaced by : {}", strUrl, strFriendlyUrl );
             }
 
             strCurrent = strCurrent.substring( nPosEndUrl );

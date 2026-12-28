@@ -37,7 +37,9 @@ import fr.paris.lutece.plugins.seo.business.FriendlyUrl;
 import fr.paris.lutece.plugins.seo.business.FriendlyUrlHome;
 import fr.paris.lutece.portal.service.cache.AbstractCacheableService;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -52,6 +54,9 @@ import java.util.Map;
 @ApplicationScoped
 public class FriendlyUrlService extends AbstractCacheableService<String, Object>
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
+    // once, then counted: a cache is used at each page
+    private static final RepeatedErrorLog CACHE_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String CACHE_KEY = "friendly_url_cache_key";
     private static final String CACHE_KEY_CANONICAL = "canonical_url_cache_key";
     private static final String NAME = "SEO Friendly Url Cache Service";
@@ -156,7 +161,7 @@ public class FriendlyUrlService extends AbstractCacheableService<String, Object>
         }
         catch( RuntimeException e )
         {
-            AppLogService.error( "Cache put error for key {}", key, e );
+            CACHE_ERRORS.error( "put", "The cache of the friendly URLs cannot be written", e );
         }
     }
 
@@ -169,7 +174,7 @@ public class FriendlyUrlService extends AbstractCacheableService<String, Object>
         }
         catch( RuntimeException e )
         {
-            AppLogService.error( "Cache get error for key {}", key, e );
+            CACHE_ERRORS.error( "get", "The cache of the friendly URLs cannot be read", e );
         }
         return null;
     }
@@ -183,7 +188,7 @@ public class FriendlyUrlService extends AbstractCacheableService<String, Object>
         }
         catch( RuntimeException e )
         {
-            AppLogService.error( "Cache remove error for key {}", key, e );
+            CACHE_ERRORS.error( "remove", "The cache of the friendly URLs cannot be cleared", e );
         }
         return false;
     }

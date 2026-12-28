@@ -40,7 +40,8 @@ import fr.paris.lutece.plugins.seo.business.UrlRewriterRuleHome;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.html.HtmlTemplate;
 
 import org.tuckey.web.filters.urlrewrite.Conf;
@@ -71,6 +72,7 @@ import java.util.Locale;
  */
 public final class RuleFileService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String TEMPLATE_FILE = "/admin/plugins/seo/urlrewrite.xml";
     private static final String MARK_RULES_LIST = "rules_list";
     private static final String MARK_URL_LIST = "url_list";
@@ -134,14 +136,14 @@ public final class RuleFileService
 
             if ( !conf.isOk( ) )
             {
-                AppLogService.error( "SEO : the rewrite rules were rejected by the filter configuration parser, nothing has been published" );
+                LOGGER.error( "SEO : the rewrite rules were rejected by the filter configuration parser, nothing has been published" );
 
                 return false;
             }
         }
         catch( Exception e )
         {
-            AppLogService.error( "SEO : unable to build the rewrite rules, nothing has been published : {}", e.getMessage( ), e );
+            LOGGER.error( "SEO : unable to build the rewrite rules, nothing has been published", e );
 
             return false;
         }
