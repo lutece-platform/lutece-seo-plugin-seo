@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.plugins.seo.service.sitemap;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import fr.paris.lutece.plugins.seo.business.FriendlyUrl;
 import fr.paris.lutece.plugins.seo.business.FriendlyUrlHome;
 import fr.paris.lutece.plugins.seo.service.FriendlyUrlUtils;
@@ -41,7 +44,7 @@ import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.plugin.PluginService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.util.html.HtmlTemplate;
@@ -71,6 +74,8 @@ import java.util.Map;
  */
 public final class SitemapService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog WRITE_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String TEMPLATE_SITEMAP_XML = "/admin/plugins/seo/sitemap.xml";
     private static final String MARK_URLS_LIST = "urls_list";
     private static final String MARK_BASE_URL = "base_url";
@@ -116,10 +121,11 @@ public final class SitemapService
         try
         {
             writeAtomically( fileSiteMap, strXmlSitemap );
+            WRITE_ERRORS.end( "write" );
         }
         catch( IOException e )
         {
-            AppLogService.error( "Error writing Sitemap file : {}", e.getMessage( ), e.getCause( ) );
+            WRITE_ERRORS.error( "write", "SEO : the sitemap file cannot be written", e );
             strResult = "Error : " + e.getMessage( );
         }
 
@@ -149,9 +155,9 @@ public final class SitemapService
 
         if ( strBaseUrl.isEmpty( ) )
         {
-            AppLogService.error(
-                    "SEO : {} is not set, the sitemap is generated with relative URLs, which search engines reject. Declare it in the configuration of the site.",
-                    PROPERTY_LUTECE_PROD_URL );
+            WRITE_ERRORS.errorWithoutException( "url", "SEO : " + PROPERTY_LUTECE_PROD_URL
+                    + " is not set, the sitemap is generated with relative URLs, which search engines reject. Declare it in the configuration of the site.",
+                    new IllegalStateException( PROPERTY_LUTECE_PROD_URL ) );
 
             return strBaseUrl;
         }
@@ -204,7 +210,7 @@ public final class SitemapService
         }
         catch( AtomicMoveNotSupportedException e )
         {
-            AppLogService.debug( "SEO : atomic move unsupported on {}, falling back on a plain move", pathDir, e );
+            LOGGER.debug( "SEO : atomic move unsupported on {}, falling back on a plain move", pathDir, e );
             Files.move( pathTemp, file.toPath( ), StandardCopyOption.REPLACE_EXISTING );
         }
     }
@@ -225,7 +231,7 @@ public final class SitemapService
         }
         catch( IOException | UnsupportedOperationException e )
         {
-            AppLogService.debug( "SEO : unable to set the permissions of {}, keeping the ones it was created with", path, e );
+            LOGGER.debug( "SEO : unable to set the permissions of {}, keeping the ones it was created with", path, e );
         }
     }
 
@@ -248,9 +254,9 @@ public final class SitemapService
 
             if ( new File( AppPathService.getWebAppPath( ) + strObsolete ).exists( ) )
             {
-                AppLogService.error(
-                        "SEO : {} is left over at the webapp root and no longer written. The sitemap is now generated outside the webapp and served by the plugin itself : remove that file, and point the Sitemap directive of robots.txt at /sitemap-seo.xml.",
-                        strObsolete );
+                WRITE_ERRORS.errorWithoutException( "obsolete" + strObsolete, "SEO : " + strObsolete
+                        + " is left over at the webapp root and no longer written. The sitemap is now generated outside the webapp and served by the plugin itself : remove that file, and point the Sitemap directive of robots.txt at /sitemap-seo.xml.",
+                        new IllegalStateException( strObsolete ) );
             }
         }
     }

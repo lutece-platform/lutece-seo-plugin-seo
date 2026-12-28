@@ -33,8 +33,10 @@
  */
 package fr.paris.lutece.plugins.seo.service;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
-import fr.paris.lutece.portal.service.util.AppLogService;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -48,6 +50,7 @@ import java.util.Map;
 @ApplicationScoped
 public class CanonicalUrlService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String HEAD = "<head>";
     private static final String COMMENT = "\n\t\t<!-- Canonical URL added by SEO plugin --> ";
     private static final String CANONICAL_TAG_BEGIN = "\n\t\t<link rel=\"canonical\" href=\"";
@@ -126,7 +129,7 @@ public class CanonicalUrlService
 
         if ( nPos < 0 )
         {
-            AppLogService.error( "CanonicalUrl Service : no HEAD tag found in {}", strUrl );
+            LOGGER.debug( "The page has no HEAD tag, the canonical url is not added" );
 
             return strContent;
         }

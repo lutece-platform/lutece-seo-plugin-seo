@@ -33,11 +33,14 @@
  */
 package fr.paris.lutece.plugins.seo.service.generator;
 
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import fr.paris.lutece.plugins.seo.business.FriendlyUrl;
 import fr.paris.lutece.plugins.seo.business.FriendlyUrlHome;
 import fr.paris.lutece.plugins.seo.service.SEODataKeys;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
-import fr.paris.lutece.portal.service.util.AppLogService;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -54,6 +57,7 @@ import java.util.List;
 @ApplicationScoped
 public class FriendlyUrlGeneratorService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String SUFFIX_HTML = ".html";
     private static final int NOT_FOUND = -1;
 
@@ -129,10 +133,9 @@ public class FriendlyUrlGeneratorService
     // package visibility for the tests
     void processRuleList( List<FriendlyUrl> listRules, Collection<FriendlyUrl> listExisting, GeneratorOptions options )
     {
-        AppLogService.info( "Processing Url rewriting Alias rules" );
-        AppLogService.info( "* Option Force update existing rules : {}", options.isForceUpdate( ) ? "on" : "off" );
-        AppLogService.info( "* Option Add path : {}", options.isAddPath( ) ? "on" : "off" );
-        AppLogService.info( "* Option Html suffix : {}", options.isHtmlSuffix( ) ? "on" : "off" );
+        int nCreated = 0;
+        int nUpdated = 0;
+        int nIgnored = 0;
 
         for ( FriendlyUrl url : listRules )
         {
@@ -151,11 +154,13 @@ public class FriendlyUrlGeneratorService
                     makeFriendlyUrlUnique( listExisting, url, strFriendlyUrl, strSuffix );
                     FriendlyUrlHome.update( url );
                     existingUrl.setFriendlyUrl( url.getFriendlyUrl( ) );
-                    AppLogService.info( "Updated : {} -> {}", url.getFriendlyUrl( ), url.getTechnicalUrl( ) );
+                    nUpdated++;
+                    LOGGER.debug( "Updated : {} -> {}", url.getFriendlyUrl( ), url.getTechnicalUrl( ) );
                 }
                 else
                 {
-                    AppLogService.info( "Ignored : {} -> {}", url.getFriendlyUrl( ), url.getTechnicalUrl( ) );
+                    nIgnored++;
+                    LOGGER.debug( "Ignored : {} -> {}", url.getFriendlyUrl( ), url.getTechnicalUrl( ) );
                 }
             }
             else
@@ -165,9 +170,15 @@ public class FriendlyUrlGeneratorService
                 makeFriendlyUrlUnique( listExisting, url, strFriendlyUrl, strSuffix );
                 FriendlyUrlHome.create( url );
                 listExisting.add( url );
-                AppLogService.info( "Created : {} -> {}", url.getFriendlyUrl( ), url.getTechnicalUrl( ) );
+                nCreated++;
+                LOGGER.debug( "Created : {} -> {}", url.getFriendlyUrl( ), url.getTechnicalUrl( ) );
             }
         }
+
+        // A run that changes nothing is not worth a line in the logs of a site
+        LOGGER.log( ( nCreated + nUpdated ) > 0 ? Level.INFO : Level.DEBUG,
+                "SEO : friendly urls generated, {} created, {} updated, {} ignored (force update : {}, add path : {}, html suffix : {})", nCreated, nUpdated,
+                nIgnored, options.isForceUpdate( ), options.isAddPath( ), options.isHtmlSuffix( ) );
     }
 
     /**

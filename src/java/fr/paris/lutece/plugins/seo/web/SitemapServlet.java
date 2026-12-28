@@ -33,8 +33,10 @@
  */
 package fr.paris.lutece.plugins.seo.web;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import fr.paris.lutece.plugins.seo.service.sitemap.SitemapService;
-import fr.paris.lutece.portal.service.util.AppLogService;
 
 import java.io.File;
 import java.io.IOException;
@@ -59,6 +61,7 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 public class SitemapServlet extends HttpServlet
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 1L;
     private static final String CONTENT_TYPE = "application/xml;charset=UTF-8";
 
@@ -75,13 +78,14 @@ public class SitemapServlet extends HttpServlet
 
         if ( !fileSitemap.isFile( ) )
         {
-            AppLogService.info( "SEO : {} is not there yet, generating the sitemap on demand", fileSitemap );
+            LOGGER.debug( "SEO : {} is not there yet, generating the sitemap on demand", fileSitemap );
             SitemapService.generateSitemap( );
         }
 
         if ( !fileSitemap.isFile( ) )
         {
-            AppLogService.error( "SEO : the sitemap could not be generated, {} is still missing", fileSitemap );
+            // The generation has already written its error
+            LOGGER.debug( "SEO : the sitemap could not be generated, {} is still missing", fileSitemap );
             response.sendError( HttpServletResponse.SC_NOT_FOUND );
 
             return;
